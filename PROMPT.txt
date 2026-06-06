@@ -1,0 +1,401 @@
+You are working inside an existing Flask project for a local invoice management system called “Viraaj Construction Invoice System”.
+
+Your task is to build and/or update the project into a complete working state. Make direct project-level changes consistently across backend, templates, JS, CSS, SQLite schema, and Excel sync. Do not produce isolated snippets only; implement the app end-to-end in the project files.
+
+PROJECT GOAL
+Build a complete Flask-based local invoice system with:
+- SQLite as primary database
+- Excel file as mirrored reporting source
+- company settings stored in DB
+- direct-on-invoice editing for invoice-specific fields only
+- A5 print layout
+- dynamic multi-page invoice printing
+- invoice history
+- settings page
+- invoice items in a separate relational table
+- Windows-friendly local launcher batch file
+
+IMPORTANT UI RULE
+The main invoice page must NOT have a separate side form panel.
+All entries must be made directly on the invoice sheet itself.
+The page should look like a real invoice and be the editable form itself.
+
+TECH STACK
+- Python
+- Flask
+- SQLite
+- openpyxl
+- Jinja templates
+- Vanilla JavaScript
+- CSS
+- Windows batch launcher
+
+PROJECT STRUCTURE TO IMPLEMENT
+Use or update this structure:
+
+viraaj_invoice_system/
+├── app.py
+├── requirements.txt
+├── README.md
+├── run_viraaj_invoice.bat
+├── data/
+│   └── invoice_history.xlsx
+├── instance/
+│   └── invoices.db
+├── static/
+│   ├── css/
+│   │   └── style.css
+│   ├── js/
+│   │   └── app.js
+│   └── images/
+│       └── logo.png
+├── templates/
+│   ├── base.html
+│   ├── index.html
+│   ├── history.html
+│   └── settings.html
+└── utils/
+    ├── db.py
+    ├── excel_sync.py
+    └── helpers.py
+
+DATABASE REQUIREMENTS
+Implement these tables:
+
+1) company_settings
+- id INTEGER PRIMARY KEY CHECK(id = 1)
+- company_name TEXT
+- company_address TEXT
+- company_mobile TEXT
+- company_gstin TEXT
+- state TEXT
+- state_code TEXT
+- bank_name TEXT
+- bank_branch TEXT
+- account_number TEXT
+- ifsc_code TEXT
+- logo_filename TEXT DEFAULT 'logo.png'
+- updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+
+Insert default seeded row if missing:
+- id = 1
+- company_name = 'Viraaj Construction'
+- company_address = 'Khasra 133, Bharwaliya Buzurg, Gorakhpur (U.P.) - 273016'
+- company_mobile = '9795594444'
+- company_gstin = '09BKHPR6130C1Z8'
+- state = 'Uttar Pradesh'
+- state_code = '09'
+- bank_name = 'Kotak Mahindra Bank'
+- bank_branch = 'Siddharthpuram Vistar, Taramandal, Gorakhpur'
+- account_number = '5949289653'
+- ifsc_code = 'KKBK0005359'
+- logo_filename = 'logo.png'
+
+2) invoices
+Fields:
+- id INTEGER PRIMARY KEY AUTOINCREMENT
+- invoice_no TEXT UNIQUE NOT NULL
+- invoice_date TEXT
+- company_name TEXT
+- company_address TEXT
+- company_gstin TEXT
+- company_mobile TEXT
+- company_state TEXT
+- company_state_code TEXT
+- bank_name TEXT
+- bank_branch TEXT
+- account_number TEXT
+- ifsc_code TEXT
+- party_name TEXT
+- party_address TEXT
+- party_gstin TEXT
+- state TEXT
+- state_code TEXT
+- sgst REAL DEFAULT 0
+- cgst REAL DEFAULT 0
+- subtotal REAL DEFAULT 0
+- sgst_amount REAL DEFAULT 0
+- cgst_amount REAL DEFAULT 0
+- total REAL DEFAULT 0
+- amount_words TEXT
+- created_at TEXT DEFAULT CURRENT_TIMESTAMP
+- updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+
+3) invoice_items
+Fields:
+- id INTEGER PRIMARY KEY AUTOINCREMENT
+- invoice_id INTEGER NOT NULL
+- line_no INTEGER NOT NULL
+- item_name TEXT
+- item_sub TEXT
+- po_no TEXT
+- hsn TEXT
+- qty REAL DEFAULT 0
+- rate REAL DEFAULT 0
+- amount REAL DEFAULT 0
+- FOREIGN KEY(invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+
+BACKEND REQUIREMENTS
+Implement Flask routes:
+
+GET /
+- render main invoice page
+- fetch company settings
+- compute next invoice number from DB
+- pass both to template
+
+POST /save
+- accept JSON
+- validate invoice_no exists
+- validate items list exists and has at least one item
+- normalize totals and item amounts server-side
+- save invoice snapshot into invoices
+- save items into invoice_items
+- if invoice_no already exists, update header and replace all items
+- sync to Excel after DB save
+- return JSON success/failure
+
+GET /history
+- render history page with all invoices ordered by updated_at desc
+
+GET /invoice/<invoice_no>
+- return full invoice JSON including items
+
+POST /delete/<invoice_no>
+- delete from SQLite
+- delete from Excel mirror
+- return JSON success/failure
+
+GET /settings
+- render settings page using company_settings row
+
+POST /settings
+- update company_settings row id=1
+- return JSON success/failure
+
+EXCEL SYNC REQUIREMENTS
+Use openpyxl and maintain one workbook at:
+data/invoice_history.xlsx
+
+Required sheets:
+1) Invoices
+2) InvoiceItems
+
+Invoices sheet columns:
+- invoice_no
+- invoice_date
+- company_name
+- company_address
+- company_gstin
+- company_mobile
+- company_state
+- company_state_code
+- bank_name
+- bank_branch
+- account_number
+- ifsc_code
+- party_name
+- party_address
+- party_gstin
+- state
+- state_code
+- sgst
+- cgst
+- subtotal
+- sgst_amount
+- cgst_amount
+- total
+- amount_words
+
+InvoiceItems sheet columns:
+- invoice_no
+- line_no
+- item_name
+- item_sub
+- po_no
+- hsn
+- qty
+- rate
+- amount
+
+Sync behavior:
+- if workbook missing, create it
+- if sheets missing, create them
+- when saving an invoice, remove old rows for that invoice_no from both sheets and append fresh rows
+- when deleting an invoice, remove rows from both sheets
+
+INDEX PAGE REQUIREMENTS
+Implement index.html as the main invoice form itself, not as preview + side panel.
+
+Visible editable invoice fields:
+- invoice number
+- invoice date
+- party name
+- party address
+- party GSTIN
+- state
+- state code
+- SGST %
+- CGST %
+- item rows
+
+Fixed company details must come from company_settings and must NOT be editable on the invoice page:
+- company name
+- company address
+- company GSTIN
+- company mobile
+- company state
+- company state code
+- bank details
+- logo filename
+
+These fixed values must still exist in hidden inputs so JS can submit them and invoice snapshot is preserved.
+
+TOP INVOICE HEADER RULES
+- top strip must show:
+  - GSTIN on left as display text, not input
+  - TAX INVOICE centered
+  - Mob on right as display text, not input
+- the “Mob” label and number must align correctly
+
+COMPANY NAME CENTERING RULE
+The company name and address must appear visually centered relative to the full A5 width, even with logo on left.
+Use a 3-column header:
+- left column fixed width for logo
+- center column for company text
+- right column fixed empty spacer of same width as logo
+This is required so the company block is visually centered on the page.
+
+INVOICE ITEM TABLE REQUIREMENTS
+Columns:
+- S.No.
+- Particulars / Goods
+- HSN
+- Qty
+- Rate
+- Amount
+
+Each row should support:
+- item name/code
+- sub item
+- PO number
+- HSN
+- qty
+- rate
+- computed amount
+
+JS BEHAVIOR
+Implement in static/js/app.js:
+- addItem()
+- removeItem()
+- renderItems()
+- collectData()
+- renderInvoiceTotals()
+- saveInvoice()
+- newInvoice()
+- openInvoice()
+- deleteInvoice()
+- applyOpenedInvoice()
+- filterHistory()
+- saveSettings()
+- amount to words conversion in Indian numbering system
+- currency formatting
+- proper DOMContentLoaded initialization
+
+Rules:
+- do not use filler rows
+- let the table grow naturally
+- totals must auto-update when qty/rate/SGST/CGST changes
+- bank and company settings should display from backend values
+- when opening a historical invoice, repopulate hidden fixed fields as well
+
+PRINT / A5 REQUIREMENTS
+- invoice should be styled with Georgia / Times-like professional typography
+- page size must be A5 portrait
+- print CSS must support dynamic multi-page invoice output
+- if items exceed one page, browser should print additional A5 pages automatically
+- do not enforce a fixed single-page height
+- repeat table header on each printed page using display: table-header-group
+- avoid splitting rows across pages using page-break-inside / break-inside rules
+- keep totals/footer unbroken if possible
+
+HISTORY PAGE REQUIREMENTS
+history.html should have:
+- heading
+- search box
+- table with columns:
+  - invoice no
+  - date
+  - party
+  - total
+  - updated
+  - action
+- buttons:
+  - Open
+  - Delete
+
+SETTINGS PAGE REQUIREMENTS
+settings.html should allow editing:
+- company name
+- company address
+- company mobile
+- company GSTIN
+- state
+- state code
+- bank name
+- bank branch
+- account number
+- IFSC
+- logo filename
+
+Save should use fetch POST to /settings.
+
+CSS REQUIREMENTS
+Create or update static/css/style.css to support:
+- app top navigation bar
+- invoice toolbar
+- A5 centered invoice design
+- corrected top strip alignment
+- company header visually centered with logo and spacer
+- direct invoice inputs with dotted/bottom borders where appropriate
+- dynamic multi-page print support
+- history page styling
+- settings page styling
+- responsive fallback for smaller screens
+
+BATCH FILE REQUIREMENTS
+Create run_viraaj_invoice.bat in project root.
+
+Behavior:
+- check if environment folder “viraaj_invoice” exists in project root
+- if yes, activate it and run app.py
+- if no, create it with python -m venv viraaj_invoice
+- if env newly created, install requirements.txt
+- start Flask app in a new terminal window
+- open browser automatically to http://127.0.0.1:5000
+- work on Windows
+
+README REQUIREMENTS
+Write setup steps for Windows:
+- create venv
+- activate
+- pip install -r requirements.txt
+- python app.py
+- mention logo path static/images/logo.png
+
+IMPORTANT IMPLEMENTATION CONSTRAINTS
+- SQLite is the source of truth
+- Excel is a mirrored business-readable export/sync file
+- invoice_no must remain unique
+- company settings are defaults, but each invoice stores a snapshot of those values
+- no React/Vue
+- no side form panel
+- no incomplete placeholders
+- no omitted files
+- no pseudo-code only
+
+OUTPUT INSTRUCTIONS
+Update or create all necessary project files directly.
+Ensure file-to-file consistency.
+Return complete code for every required file if generating final output.
+Do not leave missing references between templates, JS, CSS, and backend.

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="settings-page">
+  <h2>Company Settings</h2>
+
+  <div class="settings-card">
+    <div class="settings-grid">
+      <div class="fgroup">
+        <label>Company Name</label>
+        <input id="s-company-name" type="text" value="{{ settings.company_name }}">
+      </div>
+
+      <div class="fgroup">
+        <label>Mobile Number</label>
+        <input id="s-company-mobile" type="text" value="{{ settings.company_mobile }}">
+      </div>
+
+      <div class="fgroup full">
+        <label>Address</label>
+        <textarea id="s-company-address">{{ settings.company_address }}</textarea>
+      </div>
+
+      <div class="fgroup">
+        <label>GSTIN</label>
+        <input id="s-company-gstin" type="text" value="{{ settings.company_gstin }}">
+      </div>
+
+      <div class="fgroup">
+        <label>State</label>
+        <input id="s-state" type="text" value="{{ settings.state }}">
+      </div>
+
+      <div class="fgroup">
+        <label>State Code</label>
+        <input id="s-state-code" type="text" value="{{ settings.state_code }}">
+      </div>
+
+      <div class="fgroup">
+        <label>Bank Name</label>
+        <input id="s-bank-name" type="text" value="{{ settings.bank_name }}">
+      </div>
+
+      <div class="fgroup full">
+        <label>Bank Branch</label>
+        <input id="s-bank-branch" type="text" value="{{ settings.bank_branch }}">
+      </div>
+
+      <div class="fgroup">
+        <label>Account Number</label>
+        <input id="s-account-number" type="text" value="{{ settings.account_number }}">
+      </div>
+
+      <div class="fgroup">
+        <label>IFSC Code</label>
+        <input id="s-ifsc-code" type="text" value="{{ settings.ifsc_code }}">
+      </div>
+
+      <div class="fgroup">
+        <label>Logo Filename</label>
+        <input id="s-logo-filename" type="text" value="{{ settings.logo_filename }}">
+      </div>
+    </div>
+
+    <div class="settings-actions">
+      <button id="save-settings-button" onclick="saveSettings()">Save Settings</button>
+      <span id="settings-message"></span>
+    </div>
+  </div>
+</div>
+{% endblock %}

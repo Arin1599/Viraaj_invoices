@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="history-page">
+  <h2>Invoice History</h2>
+
+  <input type="text" id="history-search" placeholder="Search invoice number or party..." oninput="filterHistory()">
+
+  <table class="history-table" id="history-table">
+    <thead>
+      <tr>
+        <th>Invoice No</th>
+        <th>Date</th>
+        <th>Party</th>
+        <th>Total</th>
+        <th>Updated</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in invoices %}
+      <tr>
+        <td>{{ row["invoice_no"] }}</td>
+        <td>{{ row["invoice_date"] or "" }}</td>
+        <td>{{ row["party_name"] or "" }}</td>
+        <td>{{ row["total"] or 0 }}</td>
+        <td>{{ row["updated_at"] }}</td>
+        <td class="action-cell">
+          <button type="button" onclick="window.location.href='/?invoice_no={{ row['invoice_no'] }}'">Open</button>
+          <button type="button" class="danger" onclick="deleteInvoice('{{ row['invoice_no'] }}')">Delete</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
